@@ -68,6 +68,13 @@ form{display:flex;gap:8px}
 @keyframes pulse{50%{box-shadow:0 0 0 8px rgba(224,65,58,.25)}}
 #msg{min-height:24px;margin:8px 2px 4px;font-size:14px;color:var(--mut)}
 #msg.bad{color:#e0413a}
+.sugg{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sugg:empty{display:none}
+.sugg span{font-size:14px;color:var(--mut)}
+.sugg button{height:40px;padding:0 14px;border-radius:999px;border:2px solid var(--co);background:var(--co2);font-weight:700;cursor:pointer}
+.vopt{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--mut)}
+.vopt[hidden]{display:none}
+.vopt select{height:40px;border-radius:10px;border:2px solid var(--line);background:var(--card);padding:0 10px;font-size:16px;color:var(--ink)}
 </style>
 <main>
 <div class="card">
@@ -75,6 +82,8 @@ form{display:flex;gap:8px}
   <div class="status"><strong id="cat">Fruits</strong><span id="meta"></span></div>
   <form id="f" autocomplete="off"><input id="g" placeholder="Type or say a guess…" aria-label="Your guess" autocapitalize="words"><button type="button" class="mic" id="mic" aria-label="Say your guess" hidden><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg></button><button class="go" id="go">Guess</button></form>
   <div id="msg" aria-live="polite"></div>
+  <div class="sugg" id="sugg"></div>
+  <div class="vopt" id="vopt" hidden><label for="acc">Voice accent</label><select id="acc"><option value="en-IN">Indian English</option><option value="en-US">American English</option><option value="en-GB">British English</option></select></div>
 
 <style>
 .ladder{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
@@ -114,7 +123,7 @@ form{display:flex;gap:8px}
 .how summary{cursor:pointer;font-weight:600;color:var(--ink);min-height:44px;display:flex;align-items:center}
 </style>
 <div class="stats"><div><b id="sP">0</b><span>Played</span></div><div><b id="sW">0</b><span>Solved</span></div><div><b id="sA">–</b><span>Avg guesses</span></div><div><b id="sS">0</b><span>Streak</span></div></div>
-<details class="how"><summary>How it works</summary><p>Each category is an alphabetical list of 190 to 460 words. The hidden answer is always a common word, but you can guess anything on the list. The number on a guess is how many places it sits from the answer in that list, not how similar the meanings are. ⬇ means the answer comes later in the alphabet, ⬆ means earlier. Green rows are close to the answer, red rows are far away. Guesses must be on the list. Hints reveal the first letter, then the word's length. Each wrong guess plays a ping that rises in pitch the closer you get and glides down or up to match the arrow. Tap the speaker to mute. Tap the mic to say a guess instead of typing it (works in Chrome and Safari).</p></details>
+<details class="how"><summary>How it works</summary><p>Each category is an alphabetical list of 190 to 460 words. The hidden answer is always a common word, but you can guess anything on the list. The number on a guess is how many places it sits from the answer in that list, not how similar the meanings are. ⬇ means the answer comes later in the alphabet, ⬆ means earlier. Green rows are close to the answer, red rows are far away. Guesses must be on the list. Hints reveal the first letter, then the word's length. Each wrong guess plays a ping that rises in pitch the closer you get and glides down or up to match the arrow. Tap the speaker to mute. Tap the mic to say a guess instead of typing it (works in Chrome and Safari). Pick Indian, American or British English under the box; if it isn't sure what you said, it offers the closest words to tap.</p></details>
 </main>
 
 <script>
@@ -136,7 +145,7 @@ function mark(){for(const b of $('chips').children)b.setAttribute('aria-pressed'
 function start(c){
   if(c==='Random')c=cats[Math.floor(Math.random()*cats.length)];
   if(guesses.length&&!done){st.p++;st.s=0;save()}
-  cat=c;const list=W[cat],pool=A[cat];
+  cat=c;$('sugg').innerHTML='';const list=W[cat],pool=A[cat];
   ans=pool[Math.floor(Math.random()*pool.length)];guesses=[];hints=0;done=false;
   $('cat').textContent=cat;$('g').value='';$('g').disabled=false;$('go').disabled=false;$('mic').disabled=false;$('hint').disabled=false;$('quit').disabled=false;
   msg(`A common ${cat.toLowerCase()} word is hidden in a list of ${list.length}. Start anywhere.`);mark();draw();stats();
@@ -153,7 +162,7 @@ function guess(raw){
   if(done)return;const i=find(raw);
   if(i<0){msg(`“${raw.trim()}” isn't on the ${cat.toLowerCase()} list. Try another.`,true);sfx.bad();return}
   if(guesses.includes(i)){msg(`You already tried ${W[cat][i]}.`,true);sfx.bad();return}
-  guesses.push(i);$('g').value='';
+  guesses.push(i);$('g').value='';$('sugg').innerHTML='';
   if(i===ans){done=true;st.p++;st.w++;st.g+=guesses.length;st.s++;save();sfx.win();confetti();msg(`Got it in ${guesses.length} ${guesses.length===1?'guess':'guesses'}${hints?` with ${hints} hint${hints>1?'s':''}`:''}!`);end()}
   else{const d=Math.abs(i-ans);sfx.wrong(1-Math.log(d)/Math.log(W[cat].length),i<ans);msg(`${W[cat][i]}: the answer is ${i<ans?'later ⬇':'earlier ⬆'} in the alphabet, ${d} ${d===1?'word':'words'} away.`)}
   draw(i);
@@ -203,18 +212,41 @@ sndBtn();$('snd').addEventListener('click',()=>{muted=!muted;try{localStorage.se
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,listening=false;
 function stopMic(){if(rec&&listening){try{rec.stop()}catch(e){}}}
 function setMic(on){listening=on;$('mic').classList.toggle('on',on);$('mic').setAttribute('aria-label',on?'Stop listening':'Say your guess')}
-const clean=t=>t.trim().replace(/[.!?]+$/,'').replace(/^(is it|it's|it is|my guess is|i guess|i think|guess|maybe|how about|what about)\s+/i,'').replace(/^(a|an|the)\s+/i,'');
-if(SR){$('mic').hidden=false;
+const clean=t=>t.trim().replace(/[.!?,]+/g,'').replace(/^(um+|uh+|er+|hmm+|okay|ok|so)\s+/i,'').replace(/^(is it|it's|it is|my guess is|i guess|i think it's|i think|i say|guess|maybe|how about|what about)\s+/i,'').replace(/^(a|an|the)\s+/i,'');
+// sound-alike key: smooths over accent and child-speech differences (v/w, th/t, ph/f, vowel shifts)
+const phon=x=>norm(x).replace(/ph/g,'f').replace(/ck/g,'k').replace(/q/g,'k').replace(/x/g,'ks').replace(/c(?=[eiy])/g,'s').replace(/c/g,'k').replace(/z/g,'s').replace(/v/g,'w').replace(/([bdgkpt])h/g,'$1').replace(/sh/g,'s').replace(/(ee|ea|ie|ey|y)/g,'i').replace(/(oo|ou|ow)/g,'u').replace(/h/g,'').replace(/r(?![aeiou])/g,'').replace(/(.)\1+/g,'$1').replace(/[aeiou]+/g,'a');
+function lev(a,b){if(a===b)return 0;let p=Array.from({length:b.length+1},(_,j)=>j);for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
+const sim=(a,b)=>!a||!b?0:1-lev(a,b)/Math.max(a.length,b.length);
+function rank(alts){
+  const cs=new Set();for(const t of alts){const c=clean(t);if(!c)continue;cs.add(c);const w=c.split(/\s+/);if(w.length>1){cs.add(w[w.length-1]);cs.add(w.slice(-2).join(' '));cs.add(w[0])}}
+  const C=[...cs].map(c=>[norm(c),phon(c)]).filter(c=>c[0]);
+  return W[cat].map((w,i)=>{const nw=norm(w),pw=phon(w);let sc=0;for(const [n,p] of C)sc=Math.max(sc,sim(n,nw),sim(p,pw)*.94);return{i,sc:guesses.includes(i)?sc-.2:sc}}).sort((x,y)=>y.sc-x.sc);
+}
+function sugg(items){$('sugg').innerHTML=items.length?'<span>Did you mean</span>'+items.map(r=>`<button type="button" data-i="${r.i}">${esc(W[cat][r.i])}</button>`).join(''):''}
+function heard(alts){
+  alts=alts.filter(Boolean);const ex=alts.map(clean).find(t=>find(t)>=0);
+  if(ex){$('g').value=ex;guess(ex);return}
+  const r=rank(alts),top=r[0];
+  if(top&&top.sc>=.8&&top.sc-r[1].sc>=.06){const w=W[cat][top.i];$('g').value=w;guess(w);return}
+  const opts=r.filter(x=>x.sc>=.5).slice(0,3);
+  if(opts.length){$('g').value=clean(alts[0]);msg(`Heard “${clean(alts[0])}”. Tap the word you meant.`);sugg(opts);sfx.hint()}
+  else{$('g').value=clean(alts[0]||'');msg(`Heard “${clean(alts[0]||'nothing')}”, which doesn't match the ${cat.toLowerCase()} list. Try again or type it.`,true);sfx.bad()}
+}
+const accents={'en-IN':'Indian','en-US':'American','en-GB':'British'};
+let acc='en-IN';try{const nl=(navigator.language||'').replace('_','-');if(accents[nl])acc=nl;const sv=localStorage.getItem('alphaLadderAccent');if(accents[sv])acc=sv}catch(e){}
+if(SR){$('mic').hidden=false;$('vopt').hidden=false;$('acc').value=acc;
+$('acc').addEventListener('change',()=>{acc=$('acc').value;try{localStorage.setItem('alphaLadderAccent',acc)}catch(e){}});
+$('sugg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){const w=W[cat][+b.dataset.i];$('g').value=w;guess(w)}});
 $('mic').addEventListener('click',()=>{
   if(done)return;if(listening){stopMic();return}
   try{rec=new SR()}catch(e){msg('Voice input isn\'t available in this browser.',true);return}
-  rec.lang='en-IN';rec.interimResults=false;rec.maxAlternatives=5;
-  rec.onresult=e=>{const alts=[...e.results[0]].map(a=>clean(a.transcript));
-    const hit=alts.find(t=>find(t)>=0);
-    if(hit){$('g').value=hit;guess(hit)}else{$('g').value=alts[0]||'';msg(`Heard “${alts[0]||'nothing'}”, but that isn't on the ${cat.toLowerCase()} list. Try again or edit it.`,true)}};
-  rec.onerror=e=>{msg(e.error==='not-allowed'||e.error==='service-not-allowed'?'Microphone access is blocked. Allow it in your browser settings to guess by voice.':e.error==='no-speech'?'Didn\'t catch that. Tap the mic and say one word.':'Voice input stopped. Try again or type your guess.',true)};
-  rec.onend=()=>setMic(false);
-  try{rec.start();setMic(true);msg('Listening… say your guess.')}catch(e){setMic(false);msg('Couldn\'t start the microphone.',true)}
+  rec.lang=acc;rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=8;
+  let got=false;
+  rec.onresult=e=>{const r=e.results[e.results.length-1];if(!r.isFinal){msg(`Hearing “${r[0].transcript.trim()}”…`);return}got=true;heard([...r].map(a=>a.transcript))};
+  rec.onerror=e=>{got=true;msg(e.error==='not-allowed'||e.error==='service-not-allowed'?'Microphone access is blocked. Allow it in your browser settings to guess by voice.':e.error==='no-speech'?'Didn\'t catch that. Tap the mic, wait for it to turn red, then say one word.':e.error==='network'?'Voice needs an internet connection. Type your guess instead.':'Voice input stopped. Try again or type your guess.',true)};
+  rec.onend=()=>{setMic(false);if(!got&&!done)msg('Didn\'t catch that. Tap the mic and say one word clearly.',true)};
+  sugg([]);
+  try{rec.start();setMic(true);msg(`Listening (${accents[acc]} English)… say your guess.`)}catch(e){setMic(false);msg('Couldn\'t start the microphone.',true)}
 });}
 $('f').addEventListener('submit',e=>{e.preventDefault();const v=$('g').value;if(v.trim())guess(v);$('g').focus()});
 $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)start(b.dataset.c)});
