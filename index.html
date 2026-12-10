@@ -174,8 +174,8 @@ function msg(t,bad){const m=$('msg');m.textContent=t;m.className=bad?'bad':''}
 function find(raw){
   let k=norm(raw);if(!k)return -1;if(alias[k])k=alias[k];
   const list=W[cat];let i=list.findIndex(w=>norm(w)===k);
-  if(i<0)i=list.findIndex(w=>norm(w)===k.replace(/s$/,''));
-  if(i<0)i=list.findIndex(w=>norm(w)===k+'s');
+  // forgive plurals and singulars: mangoes→mango, cherries→cherry, peach→peaches, sock→socks
+  for(const v of [k.replace(/s$/,''),k.replace(/es$/,''),k.replace(/ies$/,'y'),k+'s',k+'es',k.replace(/y$/,'ies')]){if(i>=0)break;if(v&&v!==k)i=list.findIndex(w=>norm(w)===v)}
   return i;
 }
 function guess(raw){
