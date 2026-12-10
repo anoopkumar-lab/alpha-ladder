@@ -141,12 +141,53 @@ form{display:flex;gap:8px}
 .stats b{display:block;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
 .stats span{font-size:13px;color:var(--mut)}
 .how{margin-top:16px;color:var(--mut);font-size:14px}
-.how summary{cursor:pointer;font-weight:600;color:var(--ink);min-height:44px;display:flex;align-items:center}
+.how summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:48px;display:flex;align-items:center;padding:0 14px;background:var(--card);border-radius:14px}
+.how[open] summary{border-radius:14px 14px 0 0}
+.howb{background:var(--card);border-radius:0 0 14px 14px;padding:4px 16px 14px;color:var(--ink);font-size:15px;line-height:1.55}
+.howb p{margin:0 0 6px}
+.howb h3{margin:14px 0 4px;font-size:15px;font-weight:800;color:var(--co)}
+.howb ul{margin:0;padding-left:20px}
+.howb li{margin:4px 0}
+.howb .g{color:#15803d}.howb .r{color:#dc2626}
 </style>
 <div class="slbl" id="sLbl">Normal stats</div>
 <div class="stats"><div><b id="sP">0</b><span>Played</span></div><div><b id="sW">0</b><span>Solved</span></div><div><b id="sA">–</b><span>Avg guesses</span></div><div><b id="sS">0</b><span>Streak</span></div></div>
 <div class="vopt" id="vopt" hidden><label for="acc">Voice accent</label><select id="acc"><option value="en-IN">Indian English</option><option value="en-US">American English</option><option value="en-GB">British English</option></select></div>
-<details class="how"><summary>How it works</summary><p>Each category is an alphabetical list of 190 to 460 words. The hidden answer is always a common word, but you can guess anything on the list. The number on a guess is how many places it sits from the answer in that list, not how similar the meanings are. ⬇ means the answer comes later in the alphabet, ⬆ means earlier. Green rows are close to the answer, red rows are far away. Guesses must be on the list. Easy: distances count only the ~30 common words, a word bank shows them all (ruled-out words fade as you close in), and you get 3 hints (first letter, length, last letter). Normal: distances count the whole list, 2 hints. Hard: the answer can be any word on the list, no hints, 15 guesses; after 10 guesses the first letter is revealed. Stats are kept separately for each mode. Leaving a round for another category or mode only counts as a loss once you've made 3 guesses. Each wrong guess plays a ping that rises in pitch the closer you get and glides down or up to match the arrow. Tap the speaker to mute. Tap the mic to say a guess instead of typing it (works in Chrome and Safari). Pick Indian, American or British English in Voice accent above; if it isn't sure what you said, it offers the closest words to tap.</p></details>
+<details class="how"><summary>How it works</summary>
+<div class="howb">
+<p>A word is hidden somewhere in the category's list. All the words are in alphabetical order, and every guess tells you two things: which way to go, and how far.</p>
+<h3>Reading a guess</h3>
+<ul>
+<li><b>⬇</b> means the answer comes <b>later</b> in the alphabet. <b>⬆</b> means it comes <b>earlier</b>.</li>
+<li>The number is how many words sit between your guess and the answer in the list. It's about position, not meaning.</li>
+<li>Colours run from <b class="g">green</b> (very close) to <b class="r">red</b> (far away).</li>
+<li>Your guesses line up above and below the hidden slot, so you can watch the gap close.</li>
+</ul>
+<h3>Tips</h3>
+<ul>
+<li>Start near the middle of the alphabet, around M.</li>
+<li>Use the number, not just the arrow. A small number means you're nearly there.</li>
+<li>Guesses must be on the list, but spelling slips, plurals and accents are forgiven.</li>
+</ul>
+<h3>Modes</h3>
+<ul>
+<li><b>Easy:</b> distances count only the ~30 common words, and a word bank shows them all (ruled-out words fade). 3 hints: first letter, length, last letter.</li>
+<li><b>Normal:</b> distances count the whole list. 2 hints.</li>
+<li><b>Hard:</b> the answer can be any word on the list. No hints and 15 guesses, but the first letter is revealed after 10.</li>
+</ul>
+<h3>Voice and sound</h3>
+<ul>
+<li>Tap the mic and say a word (Chrome and Safari). Pick Indian, American or British English in Voice accent.</li>
+<li>If it isn't sure what you said, it offers the closest words to tap.</li>
+<li>Each wrong guess plays a ping that rises as you get closer. Tap the speaker to mute.</li>
+</ul>
+<h3>Stats</h3>
+<ul>
+<li>Kept separately for each mode, on this device.</li>
+<li>Leaving a round counts as a loss only after 3 guesses.</li>
+</ul>
+</div>
+</details>
 </main>
 
 <script>
