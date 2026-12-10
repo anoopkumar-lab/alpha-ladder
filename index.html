@@ -36,8 +36,15 @@ header .in{max-width:640px;margin:auto}
 h1{margin:0;font-size:clamp(32px,8vw,48px);font-weight:800;line-height:1.05;letter-spacing:-.02em}
 h1 b{color:var(--sun)}
 header p{margin:6px 0 0;opacity:.85;max-width:52ch}
+header .in{position:relative}
+.snd{position:absolute;top:0;right:0;width:44px;height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:transparent;color:#fff;display:grid;place-items:center;cursor:pointer}
+.snd svg{width:22px;height:22px;fill:currentColor}
+header h1{padding-right:52px}
+.cf{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50}
+.cf i{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;animation:fall 1.8s cubic-bezier(.2,.6,.4,1) forwards}
+@keyframes fall{to{transform:translate(var(--x),105vh) rotate(var(--r));opacity:.9}}
 </style>
-<header><div class="in"><h1>Alpha <b>Ladder</b></h1><p>Guess the hidden word. Over 2,600 words across 10 categories. Each guess tells you which way to go in the alphabet and how many words away you are.</p></div></header>
+<header><div class="in"><button class="snd" id="snd" aria-label="Mute sounds"></button><h1>Alpha <b>Ladder</b></h1><p>Guess the hidden word. Over 2,600 words across 10 categories. Each guess tells you which way to go in the alphabet and how many words away you are.</p></div></header>
 
 <style>
 main{max-width:640px;margin:-44px auto 0;padding:0 max(4vw,12px) 40px}
@@ -107,7 +114,7 @@ form{display:flex;gap:8px}
 .how summary{cursor:pointer;font-weight:600;color:var(--ink);min-height:44px;display:flex;align-items:center}
 </style>
 <div class="stats"><div><b id="sP">0</b><span>Played</span></div><div><b id="sW">0</b><span>Solved</span></div><div><b id="sA">–</b><span>Avg guesses</span></div><div><b id="sS">0</b><span>Streak</span></div></div>
-<details class="how"><summary>How it works</summary><p>Each category is an alphabetical list of 190 to 460 words. The hidden answer is always a common word, but you can guess anything on the list. The number on a guess is how many places it sits from the answer in that list, not how similar the meanings are. ⬇ means the answer comes later in the alphabet, ⬆ means earlier. Green rows are close to the answer, red rows are far away. Guesses must be on the list. Hints reveal the first letter, then the word's length. Tap the mic to say a guess instead of typing it (works in Chrome and Safari).</p></details>
+<details class="how"><summary>How it works</summary><p>Each category is an alphabetical list of 190 to 460 words. The hidden answer is always a common word, but you can guess anything on the list. The number on a guess is how many places it sits from the answer in that list, not how similar the meanings are. ⬇ means the answer comes later in the alphabet, ⬆ means earlier. Green rows are close to the answer, red rows are far away. Guesses must be on the list. Hints reveal the first letter, then the word's length. Each wrong guess plays a ping that rises in pitch the closer you get and glides down or up to match the arrow. Tap the speaker to mute. Tap the mic to say a guess instead of typing it (works in Chrome and Safari).</p></details>
 </main>
 
 <script>
@@ -144,11 +151,11 @@ function find(raw){
 }
 function guess(raw){
   if(done)return;const i=find(raw);
-  if(i<0){msg(`“${raw.trim()}” isn't on the ${cat.toLowerCase()} list. Try another.`,true);return}
-  if(guesses.includes(i)){msg(`You already tried ${W[cat][i]}.`,true);return}
+  if(i<0){msg(`“${raw.trim()}” isn't on the ${cat.toLowerCase()} list. Try another.`,true);sfx.bad();return}
+  if(guesses.includes(i)){msg(`You already tried ${W[cat][i]}.`,true);sfx.bad();return}
   guesses.push(i);$('g').value='';
-  if(i===ans){done=true;st.p++;st.w++;st.g+=guesses.length;st.s++;save();msg(`Got it in ${guesses.length} ${guesses.length===1?'guess':'guesses'}${hints?` with ${hints} hint${hints>1?'s':''}`:''}!`);end()}
-  else{const d=Math.abs(i-ans);msg(`${W[cat][i]}: the answer is ${i<ans?'later ⬇':'earlier ⬆'} in the alphabet, ${d} ${d===1?'word':'words'} away.`)}
+  if(i===ans){done=true;st.p++;st.w++;st.g+=guesses.length;st.s++;save();sfx.win();confetti();msg(`Got it in ${guesses.length} ${guesses.length===1?'guess':'guesses'}${hints?` with ${hints} hint${hints>1?'s':''}`:''}!`);end()}
+  else{const d=Math.abs(i-ans);sfx.wrong(1-Math.log(d)/Math.log(W[cat].length),i<ans);msg(`${W[cat][i]}: the answer is ${i<ans?'later ⬇':'earlier ⬆'} in the alphabet, ${d} ${d===1?'word':'words'} away.`)}
   draw(i);
 }
 function end(){$('g').disabled=true;$('go').disabled=true;$('mic').disabled=true;stopMic();$('hint').disabled=true;$('quit').disabled=true;stats()}
@@ -165,6 +172,34 @@ function draw(last){
   $('hint').textContent=hints===0?'Hint: first letter':hints===1?'Hint: length':'No more hints';$('hint').disabled=done||hints>=2;
 }
 
+
+let muted=false;try{muted=localStorage.getItem('alphaLadderMute')==='1'}catch(e){}
+const ICON_ON='<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>',ICON_OFF='<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm18.7 1.3-1.4-1.4L18 11.2l-2.3-2.3-1.4 1.4 2.3 2.3-2.3 2.3 1.4 1.4 2.3-2.3 2.3 2.3 1.4-1.4-2.3-2.3z"/></svg>';
+function sndBtn(){$('snd').innerHTML=muted?ICON_OFF:ICON_ON;$('snd').setAttribute('aria-label',muted?'Turn sounds on':'Mute sounds')}
+let ac=null;
+function au(){if(muted)return null;if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;try{ac=new C()}catch(e){return null}}if(ac.state==='suspended')ac.resume();return ac}
+['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>au(),{passive:true}));
+function tone(f,t,dur,o={}){const a=au();if(!a)return;const t0=a.currentTime+t,os=a.createOscillator(),g=a.createGain();os.type=o.type||'sine';os.frequency.setValueAtTime(f,t0);if(o.slide)os.frequency.exponentialRampToValueAtTime(f*o.slide,t0+dur);
+ if(o.vib){const l=a.createOscillator(),lg=a.createGain();l.frequency.value=6;lg.gain.value=o.vib;l.connect(lg).connect(os.frequency);l.start(t0);l.stop(t0+dur)}
+ let n=os;if(o.lp){const fl=a.createBiquadFilter();fl.type='lowpass';fl.frequency.value=o.lp;os.connect(fl);n=fl}
+ const v=o.vol||.18;g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(v,t0+.015);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);n.connect(g).connect(a.destination);os.start(t0);os.stop(t0+dur+.05)}
+function noise(t,dur,vol,freq,q){const a=au();if(!a)return;const t0=a.currentTime+t,b=a.createBuffer(1,a.sampleRate*dur,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ const src=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();src.buffer=b;f.type='bandpass';f.frequency.value=freq;f.Q.value=q||1;
+ g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+dur*.3);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);src.connect(f).connect(g).connect(a.destination);src.start(t0)}
+const sfx={
+ // a "sonar" ping pair: pitch climbs the closer you are, and the pair glides down for "later" or up for "earlier"
+ wrong(c,later){const base=196*Math.pow(2,c*2.2),hi=base*1.5;const [p,q]=later?[hi,base]:[base,hi];tone(p,0,.16,{type:'triangle',vol:.2});tone(q,.13,.26,{type:'triangle',vol:.2});if(c>.75){tone(q*2,.2,.3,{vol:.07});tone(q*3,.26,.3,{vol:.05})}},
+ bad(){tone(150,0,.18,{type:'square',vol:.07,slide:.7,lp:900})},
+ hint(){[1319,1568,2093].forEach((f,i)=>tone(f,i*.07,.35,{vol:.08}))},
+ win(){const seq=[523,659,784,1047];seq.forEach((f,i)=>tone(f,i*.09,.25,{type:'triangle',vol:.2}));
+  [523,659,784,1047,1319].forEach(f=>tone(f,.4,1.1,{type:'triangle',vol:.09}));tone(1568,.42,1,{vol:.05,vib:8});
+  noise(.35,1.6,.16,1400,.6);for(let i=0;i<14;i++)noise(.4+Math.random()*1.1,.06,.22,2200+Math.random()*1500,2)},
+ lose(){[392,370,349].forEach((f,i)=>tone(f,i*.38,.36,{type:'sawtooth',vol:.11,lp:1200}));tone(330,1.14,1.1,{type:'sawtooth',vol:.11,lp:1100,vib:7,slide:.97})}
+};
+function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=document.createElement('div');c.className='cf';const cols=['#ffcf3d','#2f45ff','#22c55e','#ff5a5f','#ffffff'];
+ c.innerHTML=Array.from({length:60},()=>`<i style="left:${Math.random()*100}%;background:${cols[Math.floor(Math.random()*cols.length)]};animation-delay:${(Math.random()*.4).toFixed(2)}s;--x:${(Math.random()*160-80).toFixed(0)}px;--r:${(Math.random()*720-360).toFixed(0)}deg"></i>`).join('');
+ document.body.appendChild(c);setTimeout(()=>c.remove(),2600)}
+sndBtn();$('snd').addEventListener('click',()=>{muted=!muted;try{localStorage.setItem('alphaLadderMute',muted?'1':'0')}catch(e){}sndBtn();if(!muted)sfx.hint()});
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,listening=false;
 function stopMic(){if(rec&&listening){try{rec.stop()}catch(e){}}}
 function setMic(on){listening=on;$('mic').classList.toggle('on',on);$('mic').setAttribute('aria-label',on?'Stop listening':'Say your guess')}
@@ -183,8 +218,8 @@ $('mic').addEventListener('click',()=>{
 });}
 $('f').addEventListener('submit',e=>{e.preventDefault();const v=$('g').value;if(v.trim())guess(v);$('g').focus()});
 $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)start(b.dataset.c)});
-$('hint').addEventListener('click',()=>{if(hints<2&&!done){hints++;draw();msg(hints===1?`It starts with “${W[cat][ans][0]}”.`:`It has ${norm(W[cat][ans]).length} letters.`)}});
-$('quit').addEventListener('click',()=>{if(done)return;done=true;st.p++;st.s=0;save();msg(`The word was ${W[cat][ans]}. Try another round.`);end();draw()});
+$('hint').addEventListener('click',()=>{if(hints<2&&!done){hints++;sfx.hint();draw();msg(hints===1?`It starts with “${W[cat][ans][0]}”.`:`It has ${norm(W[cat][ans]).length} letters.`)}});
+$('quit').addEventListener('click',()=>{if(done)return;done=true;st.p++;st.s=0;save();sfx.lose();msg(`The word was ${W[cat][ans]}. Try another round.`);end();draw()});
 $('next').addEventListener('click',()=>start(cat));
 chips();start(cats[Math.floor(Math.random()*cats.length)]);
 }
