@@ -178,7 +178,7 @@ form{display:flex;gap:8px}
 <h3>Voice and sound</h3>
 <ul>
 <li>Tap the mic and say a word (Chrome and Safari). Pick Indian, American or British English in Voice accent.</li>
-<li>If it isn't sure what you said, it offers the closest words to tap.</li>
+<li>If what it heard isn't an exact word on the list, nothing is guessed. It shows the closest words for you to tap instead.</li>
 <li>Each wrong guess plays a ping that rises as you get closer. Tap the speaker to mute.</li>
 </ul>
 <h3>Stats</h3>
@@ -303,8 +303,8 @@ function sugg(items){$('sugg').innerHTML=items.length?'<span>Did you mean</span>
 function heard(alts){
   alts=alts.filter(Boolean);const ex=alts.map(clean).find(t=>find(t)>=0);
   if(ex){$('g').value=ex;guess(ex);return}
-  const r=rank(alts),top=r[0];
-  if(top&&top.sc>=.8&&top.sc-r[1].sc>=.06){const w=W[cat][top.i];$('g').value=w;guess(w);return}
+  // not an exact match: never guess on the player's behalf, only offer the closest words to tap
+  const r=rank(alts);
   const opts=r.filter(x=>x.sc>=.5).slice(0,3);
   if(opts.length){$('g').value=clean(alts[0]);msg(`Heard “${clean(alts[0])}”. Tap the word you meant.`);sugg(opts);sfx.hint()}
   else{$('g').value=clean(alts[0]||'');msg(`Heard “${clean(alts[0]||'nothing')}”, which doesn't match the ${cat.toLowerCase()} list. Try again or type it.`,true);sfx.bad()}
