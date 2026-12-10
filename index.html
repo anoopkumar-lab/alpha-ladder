@@ -76,7 +76,8 @@ form{display:flex;gap:8px}
 .sugg:empty{display:none}
 .sugg span{font-size:14px;color:var(--mut)}
 .sugg button{height:40px;padding:0 14px;border-radius:999px;border:2px solid var(--co);background:var(--co2);font-weight:700;cursor:pointer}
-.vopt{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--mut)}
+.vopt{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:16px;padding:10px 14px;border-radius:14px;background:var(--card);font-size:14px;color:var(--mut)}
+.vopt label{font-weight:600;color:var(--ink)}
 .vopt[hidden]{display:none}
 .vopt select{height:40px;border-radius:10px;border:2px solid var(--line);background:var(--card);padding:0 10px;font-size:16px;color:var(--ink)}
 </style>
@@ -87,7 +88,6 @@ form{display:flex;gap:8px}
   <form id="f" autocomplete="off"><input id="g" placeholder="Type or say a guess…" aria-label="Your guess" autocapitalize="words"><button type="button" class="mic" id="mic" aria-label="Say your guess" hidden><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg></button><button class="go" id="go">Guess</button></form>
   <div id="msg" aria-live="polite"></div>
   <div class="sugg" id="sugg"></div>
-  <div class="vopt" id="vopt" hidden><label for="acc">Voice accent</label><select id="acc"><option value="en-IN">Indian English</option><option value="en-US">American English</option><option value="en-GB">British English</option></select></div>
 
 <style>
 .ladder{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
@@ -128,7 +128,8 @@ form{display:flex;gap:8px}
 .how summary{cursor:pointer;font-weight:600;color:var(--ink);min-height:44px;display:flex;align-items:center}
 </style>
 <div class="stats"><div><b id="sP">0</b><span>Played</span></div><div><b id="sW">0</b><span>Solved</span></div><div><b id="sA">–</b><span>Avg guesses</span></div><div><b id="sS">0</b><span>Streak</span></div></div>
-<details class="how"><summary>How it works</summary><p>Each category is an alphabetical list of 190 to 460 words. The hidden answer is always a common word, but you can guess anything on the list. The number on a guess is how many places it sits from the answer in that list, not how similar the meanings are. ⬇ means the answer comes later in the alphabet, ⬆ means earlier. Green rows are close to the answer, red rows are far away. Guesses must be on the list. Hints reveal the first letter, then the word's length. Each wrong guess plays a ping that rises in pitch the closer you get and glides down or up to match the arrow. Tap the speaker to mute. Tap the mic to say a guess instead of typing it (works in Chrome and Safari). Pick Indian, American or British English under the box; if it isn't sure what you said, it offers the closest words to tap.</p></details>
+<div class="vopt" id="vopt" hidden><label for="acc">Voice accent</label><select id="acc"><option value="en-IN">Indian English</option><option value="en-US">American English</option><option value="en-GB">British English</option></select></div>
+<details class="how"><summary>How it works</summary><p>Each category is an alphabetical list of 190 to 460 words. The hidden answer is always a common word, but you can guess anything on the list. The number on a guess is how many places it sits from the answer in that list, not how similar the meanings are. ⬇ means the answer comes later in the alphabet, ⬆ means earlier. Green rows are close to the answer, red rows are far away. Guesses must be on the list. Hints reveal the first letter, then the word's length. Each wrong guess plays a ping that rises in pitch the closer you get and glides down or up to match the arrow. Tap the speaker to mute. Tap the mic to say a guess instead of typing it (works in Chrome and Safari). Pick Indian, American or British English in Voice accent above; if it isn't sure what you said, it offers the closest words to tap.</p></details>
 </main>
 
 <script>
@@ -251,7 +252,7 @@ $('mic').addEventListener('click',()=>{
   rec.onerror=e=>{got=true;msg(e.error==='not-allowed'||e.error==='service-not-allowed'?'Microphone access is blocked. Allow it in your browser settings to guess by voice.':e.error==='no-speech'?'Didn\'t catch that. Tap the mic, wait for it to turn red, then say one word.':e.error==='network'?'Voice needs an internet connection. Type your guess instead.':'Voice input stopped. Try again or type your guess.',true)};
   rec.onend=()=>{setMic(false);if(!got&&!done)msg('Didn\'t catch that. Tap the mic and say one word clearly.',true)};
   sugg([]);
-  try{rec.start();setMic(true);msg(`Listening (${accents[acc]} English)… say your guess.`)}catch(e){setMic(false);msg('Couldn\'t start the microphone.',true)}
+  try{rec.start();setMic(true);msg(`Listening (${accents[acc]} English)… say your guess. Change the accent at the bottom of the page.`)}catch(e){setMic(false);msg('Couldn\'t start the microphone.',true)}
 });}
 $('f').addEventListener('submit',e=>{e.preventDefault();const v=$('g').value;if(v.trim())guess(v);$('g').focus()});
 $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)start(b.dataset.c)});
