@@ -56,6 +56,11 @@ main{max-width:640px;margin:-44px auto 0;padding:0 max(4vw,12px) 40px}
 .chip{flex:none;border:2px solid var(--line);background:transparent;border-radius:999px;padding:0 14px;height:40px;cursor:pointer;font-weight:600;font-size:14px}
 .chip[aria-pressed=true]{background:var(--co);border-color:var(--co);color:#fff}
 .chip{background:var(--card)}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:14px;background:var(--co2);margin:2px 0 4px}
+.modes button{height:40px;border:0;border-radius:10px;background:transparent;font-weight:700;cursor:pointer;color:var(--ink)}
+.modes button[aria-pressed=true]{background:var(--card);box-shadow:0 2px 6px rgba(20,21,60,.18)}
+.modes button[data-m=easy][aria-pressed=true]{color:#15803d}.modes button[data-m=hard][aria-pressed=true]{color:#dc2626}
+.slbl{margin:18px 2px 0;font-size:14px;font-weight:600;color:var(--mut)}
 .status{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:6px 0 12px;flex-wrap:wrap}
 .status strong{font-size:20px;font-weight:800}
 .status span{color:var(--mut);font-size:14px}
@@ -84,6 +89,7 @@ form{display:flex;gap:8px}
 <main>
 <div class="card">
   <div class="chips" id="chips" role="group" aria-label="Category"></div>
+  <div class="modes" id="modes" role="group" aria-label="Difficulty"><button type="button" data-m="easy">Easy</button><button type="button" data-m="normal">Normal</button><button type="button" data-m="hard">Hard</button></div>
   <div class="status"><strong id="cat">Fruits</strong><span id="meta"></span></div>
   <form id="f" autocomplete="off"><input id="g" placeholder="Type or say a guess…" aria-label="Your guess" autocapitalize="words"><button type="button" class="mic" id="mic" aria-label="Say your guess" hidden><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg></button><button class="go" id="go">Guess</button></form>
   <div id="msg" aria-live="polite"></div>
@@ -120,16 +126,17 @@ form{display:flex;gap:8px}
 </div>
 
 <style>
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:16px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:6px}
 .stats div{background:var(--card);border-radius:14px;padding:12px 8px;text-align:center}
 .stats b{display:block;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
 .stats span{font-size:13px;color:var(--mut)}
 .how{margin-top:16px;color:var(--mut);font-size:14px}
 .how summary{cursor:pointer;font-weight:600;color:var(--ink);min-height:44px;display:flex;align-items:center}
 </style>
+<div class="slbl" id="sLbl">Normal stats</div>
 <div class="stats"><div><b id="sP">0</b><span>Played</span></div><div><b id="sW">0</b><span>Solved</span></div><div><b id="sA">–</b><span>Avg guesses</span></div><div><b id="sS">0</b><span>Streak</span></div></div>
 <div class="vopt" id="vopt" hidden><label for="acc">Voice accent</label><select id="acc"><option value="en-IN">Indian English</option><option value="en-US">American English</option><option value="en-GB">British English</option></select></div>
-<details class="how"><summary>How it works</summary><p>Each category is an alphabetical list of 190 to 460 words. The hidden answer is always a common word, but you can guess anything on the list. The number on a guess is how many places it sits from the answer in that list, not how similar the meanings are. ⬇ means the answer comes later in the alphabet, ⬆ means earlier. Green rows are close to the answer, red rows are far away. Guesses must be on the list. Hints reveal the first letter, then the word's length. Each wrong guess plays a ping that rises in pitch the closer you get and glides down or up to match the arrow. Tap the speaker to mute. Tap the mic to say a guess instead of typing it (works in Chrome and Safari). Pick Indian, American or British English in Voice accent above; if it isn't sure what you said, it offers the closest words to tap.</p></details>
+<details class="how"><summary>How it works</summary><p>Each category is an alphabetical list of 190 to 460 words. The hidden answer is always a common word, but you can guess anything on the list. The number on a guess is how many places it sits from the answer in that list, not how similar the meanings are. ⬇ means the answer comes later in the alphabet, ⬆ means earlier. Green rows are close to the answer, red rows are far away. Guesses must be on the list. Easy: distances count only the ~30 common words and you get 3 hints (first letter, length, last letter). Normal: distances count the whole list, 2 hints. Hard: the answer can be any word on the list, no hints, 15 guesses. Stats are kept separately for each mode. Each wrong guess plays a ping that rises in pitch the closer you get and glides down or up to match the arrow. Tap the speaker to mute. Tap the mic to say a guess instead of typing it (works in Chrome and Safari). Pick Indian, American or British English in Voice accent above; if it isn't sure what you said, it offers the closest words to tap.</p></details>
 </main>
 
 <script>
@@ -142,19 +149,26 @@ const cats=Object.keys(W);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let cat=cats[0],ans=0,guesses=[],hints=0,done=false;
-let st={p:0,w:0,g:0,s:0};
-try{st=Object.assign(st,JSON.parse(localStorage.getItem('alphaLadder')||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem('alphaLadder',JSON.stringify(st))}catch(e){}};
-function stats(){$('sP').textContent=st.p;$('sW').textContent=st.w;$('sA').textContent=st.w?(st.g/st.w).toFixed(1):'–';$('sS').textContent=st.s}
+const MODES={easy:{hints:3,max:0,label:'Easy'},normal:{hints:2,max:0,label:'Normal'},hard:{hints:0,max:15,label:'Hard'}};
+let mode='normal',ALL={};
+try{const raw=JSON.parse(localStorage.getItem('alphaLadder')||'{}');ALL=raw.easy||raw.normal||raw.hard?raw:{normal:raw};const m=localStorage.getItem('alphaLadderMode');if(MODES[m])mode=m}catch(e){}
+for(const m in MODES)ALL[m]=Object.assign({p:0,w:0,g:0,s:0},ALL[m]);
+let st=ALL[mode];
+const save=()=>{try{localStorage.setItem('alphaLadder',JSON.stringify(ALL))}catch(e){}};
+const sorted=()=>A[cat].slice().sort((a,b)=>a-b);
+// distance in words: Easy counts only the common words, Normal and Hard count the whole list
+function dist(i){if(mode!=='easy')return Math.abs(i-ans);const p=sorted(),r=p.indexOf(ans);return i<ans?r-p.filter(x=>x<=i).length+1:p.filter(x=>x<i).length-r}
+const span=()=>mode==='easy'?A[cat].length:W[cat].length;
+function stats(){$('sLbl').textContent=MODES[mode].label+' stats';$('sP').textContent=st.p;$('sW').textContent=st.w;$('sA').textContent=st.w?(st.g/st.w).toFixed(1):'–';$('sS').textContent=st.s}
 function chips(){$('chips').innerHTML=['Random',...cats].map(c=>`<button class="chip" data-c="${c}" aria-pressed="${c===cat&&false}">${c}</button>`).join('');mark()}
 function mark(){const c=$('chips');let on=null;for(const b of c.children){b.setAttribute('aria-pressed',b.dataset.c===cat);if(b.dataset.c===cat)on=b}if(on)c.scrollTo({left:Math.max(0,on.offsetLeft-c.offsetLeft-8),behavior:'smooth'})}
 function start(c){
   if(c==='Random')c=cats[Math.floor(Math.random()*cats.length)];
   if(guesses.length&&!done){st.p++;st.s=0;save()}
   cat=c;$('sugg').innerHTML='';const list=W[cat],pool=A[cat];
-  ans=pool[Math.floor(Math.random()*pool.length)];guesses=[];hints=0;done=false;
+  ans=mode==='hard'?Math.floor(Math.random()*list.length):pool[Math.floor(Math.random()*pool.length)];guesses=[];hints=0;done=false;
   $('cat').textContent=cat;$('g').value='';$('g').disabled=false;$('go').disabled=false;$('mic').disabled=false;$('hint').disabled=false;$('quit').disabled=false;
-  msg(`A common ${cat.toLowerCase()} word is hidden in a list of ${list.length}. Start anywhere.`);mark();draw();stats();
+  msg(mode==='easy'?`A common ${cat.toLowerCase()} word is hidden. Distances only count the ${pool.length} common words, so they stay small.`:mode==='hard'?`Any of the ${list.length} words in ${cat} could be hidden. No hints, ${MODES.hard.max} guesses.`:`A common ${cat.toLowerCase()} word is hidden in a list of ${list.length}. Start anywhere.`);mark();draw();stats();
 }
 function msg(t,bad){const m=$('msg');m.textContent=t;m.className=bad?'bad':''}
 function find(raw){
@@ -170,21 +184,22 @@ function guess(raw){
   if(guesses.includes(i)){msg(`You already tried ${W[cat][i]}.`,true);sfx.bad();return}
   guesses.push(i);$('g').value='';$('sugg').innerHTML='';
   if(i===ans){done=true;st.p++;st.w++;st.g+=guesses.length;st.s++;save();sfx.win();confetti();msg(`Got it in ${guesses.length} ${guesses.length===1?'guess':'guesses'}${hints?` with ${hints} hint${hints>1?'s':''}`:''}!`);end()}
-  else{const d=Math.abs(i-ans);sfx.wrong(1-Math.log(d)/Math.log(W[cat].length),i<ans);msg(`${W[cat][i]}: the answer is ${i<ans?'later ⬇':'earlier ⬆'} in the alphabet, ${d} ${d===1?'word':'words'} away.`)}
+  else if(MODES[mode].max&&guesses.length>=MODES[mode].max){done=true;st.p++;st.s=0;save();sfx.lose();msg(`Out of guesses! The word was ${W[cat][ans]}.`);end()}
+  else{const d=dist(i);sfx.wrong(1-Math.log(d)/Math.log(span()),i<ans);const left=MODES[mode].max?` ${MODES[mode].max-guesses.length} left.`:'';msg(`${W[cat][i]}: the answer is ${i<ans?'later ⬇':'earlier ⬆'} in the alphabet, ${d} ${d===1?'word':'words'} away.${left}`)}
   draw(i);
 }
 function end(){$('g').disabled=true;$('go').disabled=true;$('mic').disabled=true;stopMic();$('hint').disabled=true;$('quit').disabled=true;stats()}
 function draw(last){
-  const list=W[cat],n=list.length;
+  const list=W[cat],n=Math.max(2,span());
   const before=guesses.filter(i=>i<ans).sort((a,b)=>a-b),after=guesses.filter(i=>i>ans).sort((a,b)=>a-b);
-  const row=i=>{const d=Math.abs(i-ans),t=Math.log(d)/Math.log(n),h=Math.round(130*(1-Math.min(1,t))),pct=Math.max(8,100-t*100);return `<li class="row${i===last?' new':''}" style="--h:${h}"><span class="bar" style="width:${pct}%"></span><span class="ar" aria-label="${i<ans?'answer is later':'answer is earlier'}">${i<ans?'⬇':'⬆'}</span><span class="w">${esc(list[i])}</span><span class="d">${d} away</span></li>`};
+  const row=i=>{const d=dist(i),t=Math.log(d)/Math.log(n),h=Math.round(130*(1-Math.min(1,t))),pct=Math.max(8,100-t*100);return `<li class="row${i===last?' new':''}" style="--h:${h}"><span class="bar" style="width:${pct}%"></span><span class="ar" aria-label="${i<ans?'answer is later':'answer is earlier'}">${i<ans?'⬇':'⬆'}</span><span class="w">${esc(list[i])}</span><span class="d">${d} away</span></li>`};
   let slot;
   if(done&&guesses.includes(ans))slot=`<li class="slot win">${esc(list[ans])}</li>`;
   else if(done)slot=`<li class="slot lost">${esc(list[ans])}</li>`;
-  else{let t='? ? ?';if(hints>=1){const w=list[ans];t=w[0]+(hints>=2?' · '+norm(w).length+' letters':' …')}slot=`<li class="slot">${esc(t)}</li>`}
+  else{let t='? ? ?';if(hints>=1){const w=list[ans];t=w[0]+' … '+(hints>=3?w[w.length-1]:'')+(hints>=2?' · '+norm(w).length+' letters':'')}slot=`<li class="slot">${esc(t)}</li>`}
   $('lad').innerHTML=before.map(row).join('')+slot+after.map(row).join('')+(guesses.length?'':'<li class="empty">Your guesses will line up above and below the hidden word.</li>');
-  const g=guesses.length;$('meta').textContent=`${g} ${g===1?'guess':'guesses'}${hints?` · ${hints} hint${hints>1?'s':''}`:''}`;
-  $('hint').textContent=hints===0?'Hint: first letter':hints===1?'Hint: length':'No more hints';$('hint').disabled=done||hints>=2;
+  const g=guesses.length,mx=MODES[mode].max;$('meta').textContent=`${mx?g+' / '+mx:g} ${g===1&&!mx?'guess':'guesses'}${hints?` · ${hints} hint${hints>1?'s':''}`:''}`;
+  const H=MODES[mode].hints;$('hint').textContent=H===0?'No hints in Hard':hints>=H?'No more hints':['Hint: first letter','Hint: length','Hint: last letter'][hints];$('hint').disabled=done||hints>=H;
 }
 
 
@@ -256,9 +271,12 @@ $('mic').addEventListener('click',()=>{
 });}
 $('f').addEventListener('submit',e=>{e.preventDefault();const v=$('g').value;if(v.trim())guess(v);$('g').focus()});
 $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)start(b.dataset.c)});
-$('hint').addEventListener('click',()=>{if(hints<2&&!done){hints++;sfx.hint();draw();msg(hints===1?`It starts with “${W[cat][ans][0]}”.`:`It has ${norm(W[cat][ans]).length} letters.`)}});
+$('hint').addEventListener('click',()=>{if(hints<MODES[mode].hints&&!done){hints++;sfx.hint();draw();const w=W[cat][ans];msg(hints===1?`It starts with “${w[0]}”.`:hints===2?`It has ${norm(w).length} letters.`:`It ends with “${w[w.length-1]}”.`)}});
 $('quit').addEventListener('click',()=>{if(done)return;done=true;st.p++;st.s=0;save();sfx.lose();msg(`The word was ${W[cat][ans]}. Try another round.`);end();draw()});
 $('next').addEventListener('click',()=>start(cat));
+function modeBtns(){for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.m===mode)}
+$('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.m===mode)return;if(guesses.length&&!done){st.p++;st.s=0;save()}guesses=[];mode=b.dataset.m;st=ALL[mode];try{localStorage.setItem('alphaLadderMode',mode)}catch(e){}modeBtns();start(cat)});
+modeBtns();
 chips();start(cats[Math.floor(Math.random()*cats.length)]);
 }
 </script>
