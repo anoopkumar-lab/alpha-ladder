@@ -105,6 +105,15 @@ form{display:flex;gap:8px}
 .row .d{font-size:15px;font-weight:800;color:hsl(var(--h) 80% 30%);white-space:nowrap;font-variant-numeric:tabular-nums}
 :root[data-theme=dark] .row .d{color:hsl(var(--h) 80% 70%)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .row .d{color:hsl(var(--h) 80% 70%)}}
+.bank{margin-top:14px;border-top:1px solid var(--line);padding-top:6px}
+.bank[hidden]{display:none}
+.bank summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;gap:8px}
+.bank summary span{font-weight:400;font-size:13px;color:var(--mut)}
+#bankw{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:4px}
+#bankw button{height:36px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-size:14px;font-weight:600;cursor:pointer}
+#bankw button.out{opacity:.35}
+#bankw button.used{opacity:.35;text-decoration:line-through}
+#bankw button.hit{background:var(--sun);border-color:var(--sun);color:#14152b;opacity:1;text-decoration:none}
 .key{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);margin-top:10px}
 .key i{flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,hsl(130 75% 42%),hsl(60 85% 48%),hsl(0 80% 50%))}
 .row.new{animation:pop .35s ease}
@@ -122,6 +131,7 @@ form{display:flex;gap:8px}
 </style>
   <ol class="ladder" id="lad"></ol>
   <div class="key"><span>Close</span><i></i><span>Far</span></div>
+  <details class="bank" id="bank" open hidden><summary>Word bank <span>tap a word to guess it</span></summary><div id="bankw"></div></details>
   <div class="acts"><button id="hint">Hint</button><button id="quit">Give up</button><button id="next" class="pri">New word</button></div>
 </div>
 
@@ -136,7 +146,7 @@ form{display:flex;gap:8px}
 <div class="slbl" id="sLbl">Normal stats</div>
 <div class="stats"><div><b id="sP">0</b><span>Played</span></div><div><b id="sW">0</b><span>Solved</span></div><div><b id="sA">–</b><span>Avg guesses</span></div><div><b id="sS">0</b><span>Streak</span></div></div>
 <div class="vopt" id="vopt" hidden><label for="acc">Voice accent</label><select id="acc"><option value="en-IN">Indian English</option><option value="en-US">American English</option><option value="en-GB">British English</option></select></div>
-<details class="how"><summary>How it works</summary><p>Each category is an alphabetical list of 190 to 460 words. The hidden answer is always a common word, but you can guess anything on the list. The number on a guess is how many places it sits from the answer in that list, not how similar the meanings are. ⬇ means the answer comes later in the alphabet, ⬆ means earlier. Green rows are close to the answer, red rows are far away. Guesses must be on the list. Easy: distances count only the ~30 common words and you get 3 hints (first letter, length, last letter). Normal: distances count the whole list, 2 hints. Hard: the answer can be any word on the list, no hints, 15 guesses. Stats are kept separately for each mode. Each wrong guess plays a ping that rises in pitch the closer you get and glides down or up to match the arrow. Tap the speaker to mute. Tap the mic to say a guess instead of typing it (works in Chrome and Safari). Pick Indian, American or British English in Voice accent above; if it isn't sure what you said, it offers the closest words to tap.</p></details>
+<details class="how"><summary>How it works</summary><p>Each category is an alphabetical list of 190 to 460 words. The hidden answer is always a common word, but you can guess anything on the list. The number on a guess is how many places it sits from the answer in that list, not how similar the meanings are. ⬇ means the answer comes later in the alphabet, ⬆ means earlier. Green rows are close to the answer, red rows are far away. Guesses must be on the list. Easy: distances count only the ~30 common words, a word bank shows them all (ruled-out words fade as you close in), and you get 3 hints (first letter, length, last letter). Normal: distances count the whole list, 2 hints. Hard: the answer can be any word on the list, no hints, 15 guesses; after 10 guesses the first letter is revealed. Stats are kept separately for each mode. Leaving a round for another category or mode only counts as a loss once you've made 3 guesses. Each wrong guess plays a ping that rises in pitch the closer you get and glides down or up to match the arrow. Tap the speaker to mute. Tap the mic to say a guess instead of typing it (works in Chrome and Safari). Pick Indian, American or British English in Voice accent above; if it isn't sure what you said, it offers the closest words to tap.</p></details>
 </main>
 
 <script>
@@ -164,7 +174,7 @@ function chips(){$('chips').innerHTML=['Random',...cats].map(c=>`<button class="
 function mark(){const c=$('chips');let on=null;for(const b of c.children){b.setAttribute('aria-pressed',b.dataset.c===cat);if(b.dataset.c===cat)on=b}if(on)c.scrollTo({left:Math.max(0,on.offsetLeft-c.offsetLeft-8),behavior:'smooth'})}
 function start(c){
   if(c==='Random')c=cats[Math.floor(Math.random()*cats.length)];
-  if(guesses.length&&!done){st.p++;st.s=0;save()}
+  if(guesses.length>=3&&!done){st.p++;st.s=0;save()}
   cat=c;$('sugg').innerHTML='';const list=W[cat],pool=A[cat];
   ans=mode==='hard'?Math.floor(Math.random()*list.length):pool[Math.floor(Math.random()*pool.length)];guesses=[];hints=0;done=false;
   $('cat').textContent=cat;$('g').value='';$('g').disabled=false;$('go').disabled=false;$('mic').disabled=false;$('hint').disabled=false;$('quit').disabled=false;
@@ -185,9 +195,13 @@ function guess(raw){
   guesses.push(i);$('g').value='';$('sugg').innerHTML='';
   if(i===ans){done=true;st.p++;st.w++;st.g+=guesses.length;st.s++;save();sfx.win();confetti();msg(`Got it in ${guesses.length} ${guesses.length===1?'guess':'guesses'}${hints?` with ${hints} hint${hints>1?'s':''}`:''}!`);end()}
   else if(MODES[mode].max&&guesses.length>=MODES[mode].max){done=true;st.p++;st.s=0;save();sfx.lose();msg(`Out of guesses! The word was ${W[cat][ans]}.`);end()}
-  else{const d=dist(i);sfx.wrong(1-Math.log(d)/Math.log(span()),i<ans);const left=MODES[mode].max?` ${MODES[mode].max-guesses.length} left.`:'';msg(`${W[cat][i]}: the answer is ${i<ans?'later ⬇':'earlier ⬆'} in the alphabet, ${d} ${d===1?'word':'words'} away.${left}`)}
+  else{const d=dist(i);let clue='';if(mode==='hard'&&guesses.length===10&&hints===0){hints=1;clue=` Clue unlocked: it starts with “${W[cat][ans][0]}”.`;setTimeout(()=>sfx.hint(),450)}sfx.wrong(1-Math.log(d)/Math.log(span()),i<ans);const left=(MODES[mode].max?` ${MODES[mode].max-guesses.length} left.`:'')+clue;msg(`${W[cat][i]}: the answer is ${i<ans?'later ⬇':'earlier ⬆'} in the alphabet, ${d} ${d===1?'word':'words'} away.${left}`)}
   draw(i);
 }
+// Easy-mode word bank: common words in order; ruled-out ones fade as the arrows close in
+function bank(){const bk=$('bank');bk.hidden=mode!=='easy';if(mode!=='easy')return;
+  const lo=Math.max(-1,...guesses.filter(i=>i<ans)),hi=Math.min(1e9,...guesses.filter(i=>i>ans));
+  $('bankw').innerHTML=sorted().map(i=>{const c=done&&i===ans?'hit':guesses.includes(i)?'used':(i<=lo||i>=hi)?'out':'';return `<button type="button" data-i="${i}" class="${c}"${done?' disabled':''}>${esc(W[cat][i])}</button>`}).join('')}
 function end(){$('g').disabled=true;$('go').disabled=true;$('mic').disabled=true;stopMic();$('hint').disabled=true;$('quit').disabled=true;stats()}
 function draw(last){
   const list=W[cat],n=Math.max(2,span());
@@ -200,6 +214,7 @@ function draw(last){
   $('lad').innerHTML=before.map(row).join('')+slot+after.map(row).join('')+(guesses.length?'':'<li class="empty">Your guesses will line up above and below the hidden word.</li>');
   const g=guesses.length,mx=MODES[mode].max;$('meta').textContent=`${mx?g+' / '+mx:g} ${g===1&&!mx?'guess':'guesses'}${hints?` · ${hints} hint${hints>1?'s':''}`:''}`;
   const H=MODES[mode].hints;$('hint').textContent=H===0?'No hints in Hard':hints>=H?'No more hints':['Hint: first letter','Hint: length','Hint: last letter'][hints];$('hint').disabled=done||hints>=H;
+  bank();
 }
 
 
@@ -274,8 +289,9 @@ $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)s
 $('hint').addEventListener('click',()=>{if(hints<MODES[mode].hints&&!done){hints++;sfx.hint();draw();const w=W[cat][ans];msg(hints===1?`It starts with “${w[0]}”.`:hints===2?`It has ${norm(w).length} letters.`:`It ends with “${w[w.length-1]}”.`)}});
 $('quit').addEventListener('click',()=>{if(done)return;done=true;st.p++;st.s=0;save();sfx.lose();msg(`The word was ${W[cat][ans]}. Try another round.`);end();draw()});
 $('next').addEventListener('click',()=>start(cat));
+$('bankw').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!done){const w=W[cat][+b.dataset.i];guess(w)}});
 function modeBtns(){for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.m===mode)}
-$('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.m===mode)return;if(guesses.length&&!done){st.p++;st.s=0;save()}guesses=[];mode=b.dataset.m;st=ALL[mode];try{localStorage.setItem('alphaLadderMode',mode)}catch(e){}modeBtns();start(cat)});
+$('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.m===mode)return;if(guesses.length>=3&&!done){st.p++;st.s=0;save()}guesses=[];mode=b.dataset.m;st=ALL[mode];try{localStorage.setItem('alphaLadderMode',mode)}catch(e){}modeBtns();start(cat)});
 modeBtns();
 chips();start(cats[Math.floor(Math.random()*cats.length)]);
 }
